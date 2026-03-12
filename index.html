@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nikita Ugale · full stack · cyber 2.0</title>
+  <!-- fonts: space grotesk & clash display -->
+  <link href="https://fonts.bunny.net/css?family=space-grotesk:400,500,600,700|clash-display:400,500,600" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0c12;
+      background-image: 
+        radial-gradient(circle at 20% 30%, rgba(0, 255, 255, 0.08) 0%, transparent 30%),
+        radial-gradient(circle at 80% 70%, rgba(255, 77, 109, 0.08) 0%, transparent 35%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 2px, transparent 2px, transparent 10px);
+      color: #eef5ff;
+      font-family: 'Space Grotesk', sans-serif;
+      line-height: 1.5;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* custom cursor refined */
+    .cursor-dot {
+      width: 6px;
+      height: 6px;
+      background: #00f0ff;
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10000;
+      transition: transform 0.08s, background 0.2s;
+      box-shadow: 0 0 20px #00f0ff, 0 0 40px #00f0ff;
+    }
+    .cursor-outline {
+      width: 40px;
+      height: 40px;
+      border: 2px solid rgba(255, 77, 109, 0.8);
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: all 0.12s ease;
+      box-shadow: 0 0 30px #ff4d6d, inset 0 0 10px #ff4d6d;
+    }
+
+    /* particle canvas */
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    ::selection {
+      background: #ff4d6d;
+      color: #0a0c12;
+    }
+
+    /* navigation */
+    nav {
+      position: fixed;
+      width: 100%;
+      padding: 1.2rem 6%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      background: rgba(8, 12, 18, 0.4);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+      transition: 0.4s;
+    }
+
+    nav.scrolled {
+      background: rgba(5, 8, 12, 0.9);
+      border-bottom-color: #ff4d6d;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      font-family: 'Clash Display', sans-serif;
+      font-weight: 600;
+      font-size: 2.1rem;
+      background: linear-gradient(130deg, #00f0ff, #ff4d6d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+      filter: drop-shadow(0 0 12px #00f0ff);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.8rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: #e0eaff;
+      font-weight: 500;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      position: relative;
+      padding: 4px 0;
+      transition: 0.3s;
+    }
+
+    .nav-links a::before {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      left: 0;
+      width: 0%;
+      height: 2px;
+      background: linear-gradient(90deg, #00f0ff, #ff4d6d, #00f0ff);
+      background-size: 200% 100%;
+      transition: width 0.3s ease;
+    }
+
+    .nav-links a:hover {
+      color: white;
+      text-shadow: 0 0 10px #00f0ff;
+    }
+    .nav-links a:hover::before {
+      width: 100%;
+    }
+
+    /* sections */
+    section {
+      padding: 6rem 6%;
+      opacity: 0;
+      transform: translateY(50px);
+      transition: 1s cubic-bezier(0.2, 0.8, 0.3, 1);
+      position: relative;
+      z-index: 2;
+    }
+
+    section.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-title {
+      font-family: 'Clash Display', sans-serif;
+      font-size: 3.2rem;
+      font-weight: 600;
+      margin-bottom: 3.5rem;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      filter: drop-shadow(0 0 15px #00f0ff);
+    }
+
+    .section-title span {
+      background: linear-gradient(135deg, #00f0ff, #ff4d6d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      padding: 0 0.3rem;
+    }
+
+    /* hero */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding-top: 80px;
+      position: relative;
+    }
+
+    .hero-container {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 2rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: center;
+    }
+
+    .hero-left {
+      position: relative;
+    }
+
+    .hero-left .pre-title {
+      font-size: 1.2rem;
+      color: #ff4d6d;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      display: inline-block;
+      border-left: 4px solid #00f0ff;
+      padding-left: 1rem;
+      text-shadow: 0 0 8px #ff4d6d;
+    }
+
+    .hero-left h1 {
+      font-size: 4.8rem;
+      font-weight: 700;
+      line-height: 1.1;
+      font-family: 'Clash Display', sans-serif;
+      text-transform: uppercase;
+      margin: 0.5rem 0 1rem;
+    }
+
+    .hero-left h1 .first {
+      background: linear-gradient(145deg, #ffffff, #cce0ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: block;
+      filter: drop-shadow(0 0 10px #ffffff88);
+    }
+
+    .hero-left h1 .last {
+      background: linear-gradient(145deg, #00f0ff, #ff4d6d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: block;
+      margin-top: -10px;
+      filter: drop-shadow(0 0 20px #ff4d6d);
+    }
+
+    .typed-wrap {
+      font-size: 1.7rem;
+      margin: 2rem 0 2.5rem;
+      color: #bcd0f0;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .typed-wrap span {
+      background: rgba(0, 240, 255, 0.15);
+      padding: 0.5rem 1.5rem;
+      border-radius: 60px;
+      border: 1px solid #ff4d6d;
+      box-shadow: 0 0 25px #00f0ff66;
+      backdrop-filter: blur(4px);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 1.8rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 1rem 2.5rem;
+      border-radius: 60px;
+      font-weight: 600;
+      font-size: 1rem;
+      border: none;
+      cursor: pointer;
+      transition: 0.25s;
+      background: transparent;
+      border: 1.5px solid #ff4d6d;
+      color: #ff4d6d;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff4d6d, #00f0ff, #ff4d6d);
+      background-size: 200% 100%;
+      transition: left 0.4s;
+      z-index: -1;
+    }
+
+    .btn:hover {
+      color: #0a0c12;
+      border-color: transparent;
+      box-shadow: 0 0 30px #ff4d6d;
+    }
+    .btn:hover::before {
+      left: 0;
+    }
+
+    .btn-primary {
+      background: #00f0ff33;
+      border-color: #00f0ff;
+      color: #00f0ff;
+      box-shadow: 0 0 20px #00f0ff;
+    }
+
+    .hero-right {
+      display: flex;
+      justify-content: center;
+    }
+
+    .profile-frame {
+      width: 360px;
+      height: 360px;
+      border-radius: 40% 60% 40% 60% / 60% 40% 60% 40%;
+      background: linear-gradient(145deg, #00f0ff, #ff4d6d);
+      padding: 6px;
+      animation: morphBlob 10s infinite alternate ease-in-out;
+      box-shadow: 0 0 80px #ff4d6d99, 0 0 150px #00f0ff66;
+    }
+
+    .profile-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      filter: grayscale(20%) contrast(1.1);
+    }
+
+    @keyframes morphBlob {
+      0% { border-radius: 40% 60% 40% 60% / 60% 40% 60% 40%; }
+      50% { border-radius: 60% 40% 60% 40% / 40% 60% 40% 60%; }
+      100% { border-radius: 30% 70% 50% 50% / 50% 40% 60% 70%; }
+    }
+
+    .social-glitch {
+      margin-top: 3rem;
+      display: flex;
+      gap: 2rem;
+    }
+
+    .social-glitch a {
+      color: #d0e5ff;
+      font-size: 2rem;
+      transition: 0.2s;
+      filter: drop-shadow(0 0 10px #00f0ff);
+    }
+    .social-glitch a:hover {
+      transform: scale(1.3) rotate(5deg);
+      color: #ff4d6d;
+      filter: drop-shadow(0 0 20px #ff4d6d);
+    }
+
+    /* scroll indicator */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #b0d0f0;
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+    }
+    .scroll-indicator i {
+      animation: bounce 2s infinite;
+      color: #ff4d6d;
+      text-shadow: 0 0 12px #ff4d6d;
+    }
+    @keyframes bounce {
+      0%,20%,50%,80%,100% { transform: translateY(0); }
+      40% { transform: translateY(-15px); }
+      60% { transform: translateY(-7px); }
+    }
+
+    /* stats */
+    .stats-grid {
+      display: flex;
+      justify-content: center;
+      gap: 4rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-block {
+      text-align: center;
+      background: rgba(20, 30, 45, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0,240,255,0.4);
+      padding: 2.8rem 3rem;
+      border-radius: 40px 10px 40px 10px;
+      box-shadow: 0 20px 30px -10px black, 0 0 30px #00f0ff33;
+      transition: 0.3s;
+    }
+
+    .stat-block:hover {
+      border-color: #ff4d6d;
+      box-shadow: 0 0 60px #ff4d6d55;
+      transform: translateY(-12px);
+    }
+
+    .stat-num {
+      font-size: 5.5rem;
+      font-weight: 700;
+      font-family: 'Clash Display', sans-serif;
+      line-height: 1;
+      background: linear-gradient(145deg, #00f0ff, #ff4d6d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px #00f0ff;
+    }
+
+    .stat-label {
+      font-size: 1.3rem;
+      color: #c0e0ff;
+      letter-spacing: 2px;
+    }
+
+    /* skills */
+    .skills-zone {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(10, 18, 28, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid #ff4d6d;
+      border-radius: 70px 10px 70px 10px;
+      padding: 3rem;
+      box-shadow: 0 0 50px #00f0ff22;
+    }
+
+    .skill-entry {
+      margin-bottom: 2.8rem;
+    }
+
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: #e0f0ff;
+      margin-bottom: 0.8rem;
+    }
+
+    .skill-track {
+      width: 100%;
+      height: 18px;
+      background: #1f2a3a;
+      border-radius: 100px;
+      box-shadow: inset 0 3px 8px #00000080;
+      position: relative;
+    }
+
+    .skill-progress {
+      height: 18px;
+      background: linear-gradient(90deg, #00f0ff, #ff4d6d, #00f0ff);
+      background-size: 200% 100%;
+      width: 0;
+      border-radius: 100px;
+      box-shadow: 0 0 30px #00f0ff, 0 0 60px #ff4d6d;
+      transition: width 1.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+      animation: shimmer 4s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    /* projects */
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2.5rem;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .project-card {
+      background: rgba(15, 22, 32, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 77, 109, 0.4);
+      border-radius: 30px 5px 30px 5px;
+      padding: 2.5rem 2rem;
+      transition: 0.3s;
+      box-shadow: 0 20px 40px -15px #000;
+      transform-style: preserve-3d;
+      transform: perspective(800px) rotateX(0deg) rotateY(0deg);
+    }
+
+    .project-card:hover {
+      border-color: #00f0ff;
+      box-shadow: 0 0 60px #00f0ff66, 0 0 0 2px #ff4d6d inset;
+      transform: perspective(800px) rotateX(2deg) rotateY(2deg) translateY(-15px) scale(1.02);
+    }
+
+    .project-card h3 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      background: linear-gradient(145deg, #ffffff, #b0e0ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1.2rem;
+    }
+
+    .project-badge {
+      display: inline-block;
+      background: #ff4d6d20;
+      border: 1px solid #ff4d6d;
+      color: #ffccd9;
+      padding: 0.3rem 1.2rem;
+      border-radius: 60px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      margin-right: 0.6rem;
+      margin-top: 1.2rem;
+    }
+
+    /* contact */
+    .contact-card {
+      max-width: 750px;
+      margin: 0 auto;
+      background: rgba(10, 18, 28, 0.7);
+      backdrop-filter: blur(14px);
+      border: 2px solid #00f0ff;
+      border-radius: 80px 15px 80px 15px;
+      padding: 3.5rem;
+      box-shadow: 0 0 80px #00f0ff33, 0 0 150px #ff4d6d22;
+    }
+
+    .input-field {
+      margin-bottom: 2.5rem;
+    }
+
+    .input-field label {
+      display: block;
+      color: #e0f0ff;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-size: 0.9rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .input-field input,
+    .input-field textarea {
+      width: 100%;
+      background: #1b2638;
+      border: 1px solid #3d506e;
+      border-radius: 60px;
+      padding: 1.1rem 2rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      color: #f0f6ff;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .input-field textarea {
+      border-radius: 30px;
+    }
+
+    .input-field input:focus,
+    .input-field textarea:focus {
+      border-color: #ff4d6d;
+      box-shadow: 0 0 30px #ff4d6d, 0 0 0 2px #00f0ff66;
+    }
+
+    .submit-neon {
+      background: transparent;
+      border: 2px solid #00f0ff;
+      color: #00f0ff;
+      font-weight: 700;
+      padding: 1.3rem 2rem;
+      width: 100%;
+      border-radius: 60px;
+      font-size: 1.4rem;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 0 40px #00f0ff;
+    }
+
+    .submit-neon:hover {
+      background: #00f0ff;
+      color: #0a0f14;
+      border-color: #ff4d6d;
+      box-shadow: 0 0 70px #ff4d6d;
+      transform: scale(1.02);
+    }
+
+    /* back to top */
+    .back-to-top {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #ff4d6d;
+      color: #0a0c12;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      cursor: pointer;
+      z-index: 999;
+      border: 2px solid #00f0ff;
+      box-shadow: 0 0 30px #00f0ff;
+      opacity: 0;
+      transition: 0.3s;
+      pointer-events: none;
+    }
+    .back-to-top.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .back-to-top:hover {
+      background: #00f0ff;
+      border-color: #ff4d6d;
+      transform: scale(1.1);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid #ff4d6d66;
+      color: #a0b8d0;
+      letter-spacing: 1.5px;
+    }
+
+    @media (max-width: 950px) {
+      .hero-container {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .hero-left .pre-title {
+        border-left: none;
+        padding-left: 0;
+      }
+      .typed-wrap {
+        justify-content: center;
+      }
+      .btn-group {
+        justify-content: center;
+      }
+      .social-glitch {
+        justify-content: center;
+      }
+      .profile-frame {
+        width: 280px;
+        height: 280px;
+      }
+      .nav-links {
+        display: none;
+      }
+      nav {
+        justify-content: center;
+      }
+      .section-title {
+        font-size: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-outline" id="cursorOutline"></div>
+
+  <nav id="navbar">
+    <div class="logo">NIKITA</div>
+    <ul class="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#about">About</a></li>
+      
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <!-- hero -->
+  <section class="hero" id="home">
+    <div class="hero-container">
+      <div class="hero-left">
+        <span class="pre-title">full stack dev</span>
+        <h1>
+          <span class="first">Nikita</span>
+          <span class="last">Ugale</span>
+        </h1>
+        <div class="typed-wrap">
+          <span id="typing"></span>
+        </div>
+        <div class="btn-group">
+
+<a href="UgaleNikitaResume (2).pdf" download class="btn btn-primary">
+  Download <i class="fa-regular fa-file-lines"></i>
+</a>
+
+<button class="btn" onclick="document.getElementById('contact').scrollIntoView()">
+  Hire Me
+</button>
+
+</div>
+        <div class="social-glitch">
+          <a href="https://github.com/nikitaugale8080-design"><i class="fab fa-github"></i></a>
+          <a href="https://www.linkedin.com/in/nikita-ugale-24117029a/"><i class="fab fa-linkedin-in"></i></a>
+     
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="profile-frame">
+          <img src="profile.jpg" alt="Nikita Ugale" onerror="this.src='nikki.pg'">
+        </div>
+      </div>
+    </div>
+    <div class="scroll-indicator">
+      <span>scroll</span>
+      <i class="fas fa-chevron-down"></i>
+    </div>
+  </section>
+
+  <!-- about -->
+  <section id="about">
+    <h2 class="section-title"><span>//</span> about me <span>//</span></h2>
+    <div style="max-width: 950px; margin: 0 auto; background: rgba(0,240,255,0.03); border: 1px solid #ff4d6d66; padding: 3rem; border-radius: 60px 15px; backdrop-filter: blur(10px); text-align: center;">
+      <p style="font-size: 1.4rem; color: #d0eaff;">I'm Nikita, a Full Stack Developer pursuing MSc-CA. I build database-driven apps with Node.js, MySQL, and modern frontends. I love the glitch—where creativity meets code.</p>
+    </div>
+  </section>
+
+  <!-- achievements / stats -->
+  <!-- <section id="stats">
+    <h2 class="section-title"><span>//</span> achievements <span>//</span></h2>
+    <div class="stats-grid">
+      <div class="stat-block">
+        <div class="stat-num">10+</div>
+        <div class="stat-label">PROJECTS</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-num">1+</div>
+        <div class="stat-label">YEARS</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-num">5+</div>
+        <div class="stat-label">CRUD APPS</div>
+      </div>
+    </div>
+  </section>  -->
+
+  <!-- skills -->
+  <section id="skills">
+    <h2 class="section-title"><span>//</span> skills <span>//</span></h2>
+    <div class="skills-zone">
+      <div class="skill-entry">
+        <div class="skill-head"><span>HTML & CSS</span> <span>95%</span></div>
+        <div class="skill-track"><div class="skill-progress" data-width="95%"></div></div>
+      </div>
+      <div class="skill-entry">
+        <div class="skill-head"><span>JavaScript</span> <span>85%</span></div>
+        <div class="skill-track"><div class="skill-progress" data-width="85%"></div></div>
+      </div>
+      <div class="skill-entry">
+        <div class="skill-head"><span>Node.js</span> <span>80%</span></div>
+        <div class="skill-track"><div class="skill-progress" data-width="80%"></div></div>
+      </div>
+      <div class="skill-entry">
+        <div class="skill-head"><span>MySQL</span> <span>85%</span></div>
+        <div class="skill-track"><div class="skill-progress" data-width="85%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- projects -->
+  <section id="projects">
+    <h2 class="section-title"><span>//</span> projects <span>//</span></h2>
+    <div class="project-grid">
+      <div class="project-card">
+        <h3>Multi-State Bank system</h3>
+      <p>A web-based banking management system developed using Node.js, Express.js, and MySQL. 
+The system allows users to manage bank accounts, perform transactions, view account details, 
+and securely handle customer data. It includes full CRUD operations, authentication, and 
+database management for efficient banking operations.</p>
+        <span class="project-badge">node</span>
+        <span class="project-badge">mysql</span>
+      </div>
+      <div class="project-card">
+      <h3>Shoes E-Commerce Website</h3>
+<p>An online shoe shopping platform developed using Node.js, Express.js, EJS, and MySQL. 
+Users can browse different shoe collections, view product details, add items to the cart, 
+and manage orders. The system includes product management, user authentication, and full 
+CRUD operations for efficient e-commerce functionality.</p>
+
+<span class="project-badge">node.js</span>
+<span class="project-badge">express</span>
+<span class="project-badge">ejs</span>
+<span class="project-badge">mysql</span>
+
+      </div>
+      <div class="project-card">
+       <h3>Smart Vehicle Transport Management System</h3>
+<p>A web-based transport management system developed using Node.js, Express.js, EJS, and MySQL. 
+The system helps manage vehicle records, driver details, transport routes, and trip information efficiently. 
+It includes features like vehicle registration, driver management, trip tracking, and complete CRUD operations 
+to handle transport data in an organized and secure way.</p>
+
+<span class="project-badge">node.js</span>
+<span class="project-badge">express</span>
+<span class="project-badge">ejs</span>
+<span class="project-badge">mysql</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- contact -->
+  <section id="contact">
+    <h2 class="section-title"><span>//</span> contact <span>//</span></h2>
+    <div class="contact-card">
+      <form id="contactForm" onsubmit="event.preventDefault(); alert('backend integration soon ⚡');">
+        <div class="input-field">
+          <label>your name</label>
+          <input type="text" placeholder="e.g., Nikita" required>
+        </div>
+        <div class="input-field">
+          <label>email</label>
+          <input type="email" placeholder="nikita@dev.com" required>
+        </div>
+        <div class="input-field">
+          <label>message</label>
+          <textarea rows="4" placeholder="type your message..."></textarea>
+        </div>
+        <button type="submit" class="submit-neon">send message</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></div>
+
+  <footer>
+    © 2026 Nikita Ugale — full stack developer // cyber 2.0
+  </footer>
+
+  <script>
+    // custom cursor
+    const dot = document.getElementById('cursorDot');
+    const outline = document.getElementById('cursorOutline');
+    document.addEventListener('mousemove', (e) => {
+      dot.style.transform = `translate(${e.clientX - 3}px, ${e.clientY - 3}px)`;
+      outline.style.transform = `translate(${e.clientX - 20}px, ${e.clientY - 20}px)`;
+    });
+    document.addEventListener('mouseleave', () => {
+      dot.style.opacity = '0';
+      outline.style.opacity = '0';
+    });
+    document.addEventListener('mouseenter', () => {
+      dot.style.opacity = '1';
+      outline.style.opacity = '1';
+    });
+
+    // navbar scroll
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // typing effect
+    const texts = ['Full Stack Developer', 'Node.js specialist', 'Frontend architect', 'database enthusiast'];
+    let i = 0, j = 0, isDeleting = false;
+    const el = document.getElementById('typing');
+
+    function tick() {
+      const full = texts[i];
+      if (isDeleting) {
+        el.innerText = full.substring(0, j--);
+      } else {
+        el.innerText = full.substring(0, j++);
+      }
+
+      if (!isDeleting && j === full.length) {
+        isDeleting = true;
+        setTimeout(tick, 1500);
+      } else if (isDeleting && j === 0) {
+        isDeleting = false;
+        i = (i + 1) % texts.length;
+        setTimeout(tick, 300);
+      } else {
+        setTimeout(tick, isDeleting ? 60 : 100);
+      }
+    }
+    tick();
+
+    // scroll reveal + skill fill
+    const sections = document.querySelectorAll('section');
+    const skillBars = document.querySelectorAll('.skill-progress');
+
+    function reveal() {
+      sections.forEach(sec => {
+        const top = sec.getBoundingClientRect().top;
+        if (top < window.innerHeight - 130) sec.classList.add('show');
+      });
+
+      const skillsSec = document.getElementById('skills');
+      if (skillsSec) {
+        const rect = skillsSec.getBoundingClientRect();
+        if (rect.top < window.innerHeight - 100 && rect.bottom > 0) {
+          skillBars.forEach(bar => {
+            const w = bar.getAttribute('data-width');
+            if (bar.style.width === '0px' || bar.style.width === '') {
+              bar.style.width = w;
+            }
+          });
+        }
+      }
+    }
+    window.addEventListener('scroll', reveal);
+    window.addEventListener('load', reveal);
+
+    // back to top
+    const backBtn = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 500) {
+        backBtn.classList.add('show');
+      } else {
+        backBtn.classList.remove('show');
+      }
+    });
+    backBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // particle background (simple)
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const particles = [];
+    for (let i = 0; i < 70; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: Math.random() * 2 + 0.5,
+        speedX: (Math.random() - 0.5) * 0.4,
+        speedY: (Math.random() - 0.5) * 0.4,
+        color: `rgba(${Math.random() > 0.5 ? '0,240,255' : '255,77,109'}, ${Math.random() * 0.4 + 0.1})`
+      });
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(p => {
+        p.x += p.speedX;
+        p.y += p.speedY;
+        if (p.x < 0 || p.x > width) p.speedX *= -1;
+        if (p.y < 0 || p.y > height) p.speedY *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawParticles);
+    }
+    drawParticles();
+  </script>
+  <style>
+    @media (hover:none) {
+      .cursor-dot, .cursor-outline { display: none; }
+      * { cursor: auto; }
+    }
+  </style>
+</body>
+</html>
